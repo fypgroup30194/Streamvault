@@ -1,0 +1,11 @@
+.stApp{background:#0b1724;color:#f2f6fa}
+[data-testid="stSidebar"]{background:#10233a}
+.hero{height:clamp(200px,38vw,420px);background-size:cover;background-position:center;border-radius:10px;display:flex;align-items:flex-end;padding:24px}
+.hero h1{color:#fff}
+.poster{aspect-ratio:2/3;background-size:cover;background-position:center;border-radius:8px;transition:transform .2s}
+[class*="st-key-row_"]{flex-wrap:nowrap!important;overflow-x:auto;padding:8px 4px}
+[class*="st-key-card_"]{flex:0 0 165px!important;width:165px!important}
+[class*="st-key-card_"]:hover .poster{transform:scale(1.04);outline:2px solid #00a8e1}
+button[kind="primary"]{background:#00a8e1;border-color:#00a8e1}
+@media(max-width:600px){[class*="st-key-card_"]{flex-basis:125px!important;width:125px!important}}
+@media(prefers-reduced-motion:reduce){.poster{transition:none}}
