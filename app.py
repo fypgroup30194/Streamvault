@@ -1,4 +1,4 @@
-import html, time
+import html, logging, os, time
 from urllib.parse import quote
 import streamlit as st
 import auth
@@ -6,9 +6,20 @@ from database import connect, query, init
 
 st.set_page_config(page_title="StreamVault", page_icon="🎬", layout="wide")
 
-@st.cache_resource
+@st.cache_resource(show_spinner="Loading the catalogue. The first run can take several minutes.")
 def setup():
     init()
+    try:
+        key = os.getenv("TMDB_API_KEY") or st.secrets.get("TMDB_API_KEY")
+    except FileNotFoundError:
+        key = None
+    if key and query("SELECT COUNT(*) FROM titles WHERE poster!=''")[0][0] < 100:
+        os.environ["TMDB_API_KEY"] = key
+        try:
+            import import_tmdb
+            import_tmdb.run_import()
+        except Exception as err:  # never show the message: it can contain the key
+            logging.error("TMDB import failed: %s", type(err).__name__)
 setup()
 with open("style.css") as f:
     st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
@@ -27,20 +38,20 @@ def art(url, label):
         return f"url({quote(url, safe=':/?&=%.-_')}),{fallback}"
     return fallback
 
-def card(t, row):
+def card(t, row, rank=None):
     with st.container(key=f"card_{row}_{t['id']}"):
-        st.markdown(f"<div class='poster' style=\"background-image:{art(t['poster'], t['title'])}\"></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='wide' style=\"background-image:{art(t['backdrop'] or t['poster'], t['title'])}\">{f'<b>{rank}</b>' if rank else ''}</div>", unsafe_allow_html=True)
         if st.button(t["title"], key=f"b_{row}_{t['id']}"):
             ss.selected = t["id"]
             st.rerun()
         st.caption(f"{t['year']}, {t['kind']}")
 
-def carousel(name, items, key):
+def carousel(name, items, key, ranked=False):
     if items:
         st.subheader(name)
         with st.container(key=f"row_{key}", horizontal=True):
-            for t in items[:20]:
-                card(t, key)
+            for n, t in enumerate(items[:10 if ranked else 20], 1):
+                card(t, key, n if ranked else None)
 
 def login_page():
     _, mid, _ = st.columns([1, 2, 1])
@@ -178,9 +189,9 @@ elif page == "Categories":
 else:
     pool = [t for t in titles if page == "Home" or t["kind"] == {"Movies": "Movie", "TV Shows": "TV Show"}[page]]
     if pool:
-        top = next((t for t in pool if t["featured"]), pool[0])
+        top = max(pool, key=lambda t: (t["featured"], bool(t["backdrop"]), t["rating"] or 0))
         st.markdown(f"<div class='hero' style=\"background-image:linear-gradient(90deg,#0b1724,transparent),{art(top['backdrop'], '')}\">"
-                    f"<h1>{html.escape(top['title'])}</h1></div>", unsafe_allow_html=True)
+                    f"<div><h1>{html.escape(top['title'])}</h1><p>{html.escape(top['overview'][:180])}</p></div></div>", unsafe_allow_html=True)
         if st.button("View details"):
             ss.selected = top["id"]
             st.rerun()
@@ -189,6 +200,8 @@ else:
     seen = query("SELECT t.genre FROM history h JOIN titles t ON t.id=h.title_id WHERE h.profile_id=?", (pid,))
     liked = {g.strip() for r in seen for g in r["genre"].split(",")}
     carousel("Recommended for you", [t for t in pool if liked & {g.strip() for g in t["genre"].split(",")}], "rec")
+    carousel("Top 10 by rating", sorted(pool, key=lambda t: t["rating"] or 0, reverse=True), "top", ranked=True)
     carousel("Latest releases", pool, "new")
     for i, g in enumerate(["Action", "Drama", "Romance", "Thriller", "Science Fiction", "Comedy", "War"]):
         carousel(g, [t for t in pool if g in t["genre"]], f"g{i}")
+st.caption("This product uses the TMDB API but is not endorsed or certified by TMDB.")

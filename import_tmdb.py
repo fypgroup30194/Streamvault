@@ -1,13 +1,12 @@
 """Fill the catalogue with real TMDB data. Run: TMDB_API_KEY=... python import_tmdb.py
 Adds new titles and fills empty artwork/details on existing ones. Backs up first."""
 import os, requests
-from database import connect, init, backup
+from database import connect, query, init, backup
 
-KEY = os.environ["TMDB_API_KEY"]
 IMG = "https://image.tmdb.org/t/p/"
 
 def get(path, **params):
-    r = requests.get(f"https://api.themoviedb.org/3/{path}", params={"api_key": KEY, **params}, timeout=20)
+    r = requests.get(f"https://api.themoviedb.org/3/{path}", params={"api_key": os.environ["TMDB_API_KEY"], **params}, timeout=20)
     r.raise_for_status()
     return r.json()
 
@@ -43,7 +42,7 @@ def save(kind, tmdb_id, category):
                                  f"{e['runtime']} min" if e.get("runtime") else ""))
     print("Saved", name)
 
-if __name__ == "__main__":
+def run_import():
     init()
     backup()
     sources = [("Movie", "movie/popular", "Popular", {}), ("Movie", "movie/top_rated", "Top rated", {}),
@@ -52,9 +51,18 @@ if __name__ == "__main__":
                ("TV Show", "discover/tv", "Korean Dramas", {"with_original_language": "ko", "with_genres": 18}),
                ("TV Show", "discover/tv", "Turkish Series", {"with_original_language": "tr"})]
     for kind, path, category, params in sources:
-        for page in (1, 2):
+        for page in (1, 2, 3):
             for item in get(path, page=page, **params)["results"]:
                 try:
                     save(kind, item["id"], category)
                 except requests.RequestException as err:
                     print("Skipped", item["id"], type(err).__name__)
+    for t in query("SELECT title,year,kind,category FROM titles WHERE poster=''"):
+        api = "movie" if t["kind"] == "Movie" else "tv"
+        hits = get(f"search/{api}", query=t["title"])["results"]
+        hit = next((h for h in hits if (h.get("release_date") or h.get("first_air_date") or "").startswith(str(t["year"]))), None)
+        if hit:
+            save(t["kind"], hit["id"], t["category"])
+
+if __name__ == "__main__":
+    run_import()

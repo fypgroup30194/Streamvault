@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap');
 .stApp{background:#0b1724;color:#f2f6fa}
 [data-testid="stSidebar"]{background:#10233a}
 .hero{height:clamp(200px,38vw,420px);background-size:cover;background-position:center;border-radius:10px;display:flex;align-items:flex-end;padding:24px}
@@ -9,3 +10,19 @@
 button[kind="primary"]{background:#00a8e1;border-color:#00a8e1}
 @media(max-width:600px){[class*="st-key-card_"]{flex-basis:125px!important;width:125px!important}}
 @media(prefers-reduced-motion:reduce){.poster{transition:none}}
+.stApp,.stApp p,.stApp h1,.stApp h2,.stApp h3,.stApp button p{font-family:Figtree,sans-serif}
+.block-container{max-width:100%;padding:3.5rem 3vw}
+[class*="st-key-page"] [role="radiogroup"]{gap:6px;border-bottom:1px solid #24405c;padding-bottom:10px}
+[class*="st-key-page"] label>div:first-child{display:none}
+[class*="st-key-page"] label{padding:6px 14px;border-radius:6px;font-weight:600}
+[class*="st-key-page"] label:has(input:checked){background:#fff}
+[class*="st-key-page"] label:has(input:checked) p{color:#0b1724}
+.hero{height:clamp(280px,44vw,560px);padding:4%}
+.hero h1{font-size:clamp(2rem,4.5vw,4.5rem);font-weight:800}
+.hero p{max-width:520px}
+.wide{aspect-ratio:16/9;background-size:cover;background-position:center;border-radius:8px;position:relative;transition:transform .2s}
+.wide b{position:absolute;left:8px;bottom:0;font-size:3rem;text-shadow:0 2px 8px #000}
+[class*="st-key-card_"]{flex:0 0 260px!important;width:260px!important}
+[class*="st-key-card_"]:hover .wide{transform:scale(1.05);outline:2px solid #fff}
+[class*="st-key-card_"] button{border:0;background:none;padding:0;min-height:0}
+@media(max-width:600px){[class*="st-key-card_"]{flex-basis:200px!important;width:200px!important}}

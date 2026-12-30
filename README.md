@@ -26,3 +26,7 @@ Local files are not guaranteed to persist there: accounts and imported titles ca
 - Migration of an existing database. This app uses its own `streamvault.db`.
 
 Only add media URLs for video you own or are licensed to stream.
+
+## Automatic posters
+Put `TMDB_API_KEY = "yourkey"` in `.streamlit/secrets.toml` (or the Cloud app's Secrets box).
+The first start then imports the catalogue.
